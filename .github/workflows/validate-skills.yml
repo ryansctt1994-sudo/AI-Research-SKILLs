@@ -1,0 +1,31 @@
+name: "Validate Skills"
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: "SKILL.md standards"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml
+
+      - name: Validate SKILL.md frontmatter and standards
+        # Hard-fails on load-breaking defects (unparseable/invalid YAML frontmatter,
+        # missing required fields, non-semver version, non-kebab name, duplicate names).
+        # Quality issues (>500 lines, code fences without a language tag) are reported
+        # as non-blocking warnings. Add `--strict` to this command to enforce them too
+        # once the existing backlog is cleared.
+        run: python scripts/validate_skills.py .
