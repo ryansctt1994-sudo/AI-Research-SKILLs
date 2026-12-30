@@ -13,6 +13,7 @@ Categories:
 - Combined rewards (multi-objective)
 """
 
+import ast
 import re
 from typing import List, Any
 
@@ -139,6 +140,33 @@ def json_format_reward(completions, **kwargs) -> List[float]:
         except:
             rewards.append(0.0)
 
+    return rewards
+
+def code_block_format_reward(completions, **kwargs) -> List[float]:
+    """
+    Reward answers that contain a non-empty fenced Python code block.
+    Use for: Code generation tasks
+
+    Weight: 0.5
+    """
+    responses = [comp[0]['content'] for comp in completions]
+    return [0.5 if extract_code_block(r).strip() else 0.0 for r in responses]
+
+def no_syntax_error_reward(completions, **kwargs) -> List[float]:
+    """
+    Reward code blocks that parse as Python. The code is not executed.
+    Use for: Code generation tasks
+
+    Weight: 0.2
+    """
+    rewards = []
+    for comp in completions:
+        code = extract_code_block(comp[0]['content'])
+        try:
+            ast.parse(code)
+            rewards.append(0.2 if code.strip() else 0.0)
+        except (SyntaxError, ValueError):
+            rewards.append(0.0)
     return rewards
 
 def incremental_format_reward(completions, tags=['reasoning', 'answer'], **kwargs) -> List[float]:
